@@ -9,9 +9,7 @@
   <script src="https://unpkg.com/jsnes@3.0.0/dist/jsnes.min.js"></script>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -53,22 +51,26 @@
     }
 
     .controls {
-      margin-top: 40px;
+      margin-top: 15px;
       display: flex;
       justify-content: center;
-      gap: 20px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
     button, .file-label {
       border: none;
       border-radius: 10px;
-      padding: 12px 18px;
+      padding: 12px 15px;
       background: #ff9d00;
       color: black;
       font-weight: bold;
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
+    }
+
+    button:active, .file-label:active {
+      background: #ffc04d;
     }
 
     input[type="file"] {
@@ -79,7 +81,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 40px auto 40px;
+      margin: 25px auto 10px;
       max-width: 500px;
       gap: 20px;
       touch-action: none;
@@ -103,6 +105,7 @@
       font-size: 23px;
       font-weight: bold;
       touch-action: none;
+      user-select: none;
     }
 
     .key:active {
@@ -153,6 +156,12 @@
       font-size: 14px;
     }
 
+    .save-info {
+      color: #999;
+      font-size: 12px;
+      margin: 8px;
+    }
+
     #game-container:fullscreen {
       max-width: none;
       width: 100%;
@@ -175,9 +184,7 @@
     }
 
     @media (max-width: 450px) {
-      .mobile-controls {
-        gap: 8px;
-      }
+      .mobile-controls { gap: 8px; }
 
       .dpad {
         grid-template-columns: repeat(3, 45px);
@@ -208,7 +215,15 @@
       <button id="restart">↻ Redémarrer</button>
     </div>
 
+    <div class="controls">
+      <button id="save">💾 Sauvegarder</button>
+      <button id="load">📂 Charger sauvegarde</button>
+    </div>
+
     <p id="status">Charge une ROM NES pour commencer.</p>
+    <p class="save-info" id="save-info">
+      Sauvegarde automatique activée
+    </p>
 
     <div class="mobile-controls">
 
@@ -236,6 +251,21 @@
   <script>
     const screen = document.getElementById("nes-screen");
     const statusText = document.getElementById("status");
+    const saveInfo = document.getElementById("save-info");
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 240;
+
+    const context = canvas.getContext("2d");
+    screen.appendChild(canvas);
+
+    let romLoaded = false;
+    let romHash = null;
+    let romName = null;
+    let lastAutoSave = 0;
+
+    const AUTO_SAVE_INTERVAL = 15000;
 
     const nes = new jsnes.NES({
       onFrame(frameBuffer) {
@@ -258,55 +288,193 @@
       }
     });
 
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 240;
+    // ---------------------------------
+    // IDENTIFICATION DE LA ROM
+    // ---------------------------------
 
-    const context = canvas.getContext("2d");
-    screen.appendChild(canvas);
+    function hashRom(bytes) {
+      let h1 = 0x811c9dc5;
+      let h2 = 5381;
 
-    let romLoaded = false;
-    let animationId = null;
-    let lastFrame = 0;
+      for (let i = 0; i < bytes.length; i++) {
+        h1 = Math.imul(h1 ^ bytes[i], 0x01000193);
+        h2 = Math.imul(h2, 33) ^ bytes[i];
+      }
 
-    function gameLoop(timestamp) {
-      animationId = requestAnimationFrame(gameLoop);
+      return (
+        (h1 >>> 0).toString(16) +
+        "-" +
+        (h2 >>> 0).toString(16) +
+        "-" +
+        bytes.length
+      );
+    }
 
-      if (!romLoaded) return;
+    function storageKey(type) {
+      return "nesweb:" + type + ":" + romHash;
+    }
 
-      if (timestamp - lastFrame >= 1000 / 50) {
-        nes.frame();
-        lastFrame = timestamp;
+    // ---------------------------------
+    // SAUVEGARDES
+    // ---------------------------------
+
+    function createSaveData() {
+      return {
+        format: "NES-Web-Save",
+        version: 1,
+        emulator: "JSNES-3.0.0",
+        romHash: romHash,
+        romName: romName,
+        date: new Date().toISOString(),
+        state: nes.toJSON()
+      };
+    }
+
+    function saveState(type) {
+      if (!romLoaded) {
+        statusText.textContent = "Charge d'abord une ROM.";
+        return false;
+      }
+
+      try {
+        const data = createSaveData();
+
+        localStorage.setItem(
+          storageKey(type),
+          JSON.stringify(data)
+        );
+
+        saveInfo.textContent =
+          type === "manual"
+            ? "Sauvegarde manuelle enregistrée !"
+            : "Sauvegarde automatique effectuée.";
+
+        return true;
+
+      } catch (error) {
+        console.error(error);
+        statusText.textContent =
+          "Impossible de sauvegarder. Stockage indisponible ou plein.";
+        return false;
       }
     }
 
-    animationId = requestAnimationFrame(gameLoop);
-
-    document.getElementById("rom-file").addEventListener("change", async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
+    function loadState(type) {
+      if (!romLoaded) {
+        statusText.textContent = "Charge d'abord une ROM.";
+        return false;
+      }
 
       try {
-        statusText.textContent = "Chargement de la ROM...";
+        const raw = localStorage.getItem(storageKey(type));
 
-        const buffer = await file.arrayBuffer();
-        const bytes = new Uint8Array(buffer);
-
-        let romData = "";
-        for (let i = 0; i < bytes.length; i++) {
-          romData += String.fromCharCode(bytes[i]);
+        if (!raw) {
+          statusText.textContent = "Aucune sauvegarde trouvée.";
+          return false;
         }
 
-        nes.loadROM(romData);
-        romLoaded = true;
-        lastFrame = 0;
+        const data = JSON.parse(raw);
 
-        statusText.textContent = "ROM chargée : " + file.name;
+        if (
+          data.format !== "NES-Web-Save" ||
+          data.romHash !== romHash ||
+          !data.state
+        ) {
+          throw new Error("Sauvegarde incompatible avec cette ROM.");
+        }
+
+        nes.fromJSON(data.state);
+        nes.frame();
+
+        statusText.textContent = "Sauvegarde chargée !";
+        saveInfo.textContent =
+          "Sauvegarde du " + new Date(data.date).toLocaleString();
+
+        return true;
+
       } catch (error) {
-        statusText.textContent = "Erreur : ROM invalide ou incompatible.";
         console.error(error);
+        statusText.textContent =
+          "Impossible de charger cette sauvegarde.";
+
+        return false;
+      }
+    }
+
+    document.getElementById("save").addEventListener("click", () => {
+      if (saveState("manual")) {
+        statusText.textContent = "Partie sauvegardée !";
       }
     });
+
+    document.getElementById("load").addEventListener("click", () => {
+      loadState("manual");
+    });
+
+    // ---------------------------------
+    // CHARGEMENT DE ROM
+    // ---------------------------------
+
+    function bytesToBinaryString(bytes) {
+      const chunkSize = 0x8000;
+      let result = "";
+
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(
+          i,
+          Math.min(i + chunkSize, bytes.length)
+        );
+
+        result += String.fromCharCode(...chunk);
+      }
+
+      return result;
+    }
+
+    document.getElementById("rom-file").addEventListener(
+      "change",
+      async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        try {
+          statusText.textContent = "Chargement de la ROM...";
+
+          const buffer = await file.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+
+          romHash = hashRom(bytes);
+          romName = file.name;
+
+          const romData = bytesToBinaryString(bytes);
+
+          nes.loadROM(romData);
+
+          romLoaded = true;
+          lastAutoSave = Date.now();
+
+          statusText.textContent = "ROM chargée : " + file.name;
+
+          // Restauration automatique
+          const restored = loadState("auto");
+
+          if (!restored) {
+            saveInfo.textContent =
+              "Aucune sauvegarde automatique pour ce jeu.";
+          }
+
+        } catch (error) {
+          romLoaded = false;
+          statusText.textContent =
+            "Erreur : ROM invalide ou incompatible.";
+          console.error(error);
+        }
+      }
+    );
+
+    // ---------------------------------
+    // BOUTONS NES
+    // ---------------------------------
 
     const keys = {
       up: jsnes.Controller.BUTTON_UP,
@@ -319,39 +487,176 @@
       select: jsnes.Controller.BUTTON_SELECT
     };
 
+    // Commandes tactiles
     document.querySelectorAll("[data-key]").forEach(button => {
       const key = button.dataset.key;
       const buttonCode = keys[key];
 
-      function press(event) {
+      button.addEventListener("pointerdown", event => {
         event.preventDefault();
-        if (buttonCode !== undefined && romLoaded) {
-          nes.buttonDown(1, buttonCode);
-        }
-      }
+
+        if (!romLoaded || buttonCode === undefined) return;
+
+        button.setPointerCapture(event.pointerId);
+        nes.buttonDown(1, buttonCode);
+      });
 
       function release(event) {
         event.preventDefault();
+
         if (buttonCode !== undefined && romLoaded) {
           nes.buttonUp(1, buttonCode);
         }
       }
 
-      button.addEventListener("pointerdown", press);
       button.addEventListener("pointerup", release);
-      button.addEventListener("pointerleave", release);
       button.addEventListener("pointercancel", release);
     });
 
-    document.getElementById("fullscreen").addEventListener("click", async () => {
-      const container = document.getElementById("game-container");
+    // ---------------------------------
+    // CLAVIER
+    // ---------------------------------
 
-      if (!document.fullscreenElement) {
-        await container.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
+    const keyboardMap = {
+      ArrowUp: "up",
+      ArrowDown: "down",
+      ArrowLeft: "left",
+      ArrowRight: "right",
+      z: "a",
+      x: "b",
+      Enter: "start",
+      Shift: "select"
+    };
+
+    const keyboardPressed = new Set();
+
+    document.addEventListener("keydown", event => {
+      const key = keyboardMap[event.key];
+
+      if (!key || !romLoaded) return;
+
+      event.preventDefault();
+
+      if (!keyboardPressed.has(key)) {
+        keyboardPressed.add(key);
+        nes.buttonDown(1, keys[key]);
       }
     });
+
+    document.addEventListener("keyup", event => {
+      const key = keyboardMap[event.key];
+
+      if (!key) return;
+
+      keyboardPressed.delete(key);
+
+      if (romLoaded) {
+        nes.buttonUp(1, keys[key]);
+      }
+    });
+
+    // ---------------------------------
+    // MANETTES GAMEPAD API
+    // ---------------------------------
+
+    const gamepadPressed = new Set();
+
+    function updateGamepads() {
+      if (!navigator.getGamepads || !romLoaded) return;
+
+      const pads = navigator.getGamepads();
+      const wanted = new Set();
+
+      const buttonMap = {
+        0: "a",
+        1: "b",
+        8: "select",
+        9: "start",
+        12: "up",
+        13: "down",
+        14: "left",
+        15: "right"
+      };
+
+      for (const pad of pads) {
+        if (!pad || !pad.connected) continue;
+
+        // Boutons de la manette
+        for (const [index, key] of Object.entries(buttonMap)) {
+          const button = pad.buttons[Number(index)];
+
+          if (button && button.pressed) {
+            wanted.add(key);
+          }
+        }
+
+        // Joystick gauche
+        const x = pad.axes[0] || 0;
+        const y = pad.axes[1] || 0;
+
+        if (x < -0.5) wanted.add("left");
+        if (x > 0.5) wanted.add("right");
+        if (y < -0.5) wanted.add("up");
+        if (y > 0.5) wanted.add("down");
+      }
+
+      // Appuyer sur les nouveaux boutons
+      for (const key of wanted) {
+        if (!gamepadPressed.has(key)) {
+          nes.buttonDown(1, keys[key]);
+        }
+      }
+
+      // Relâcher les boutons qui ne sont plus pressés
+      for (const key of gamepadPressed) {
+        if (!wanted.has(key)) {
+          nes.buttonUp(1, keys[key]);
+        }
+      }
+
+      gamepadPressed.clear();
+
+      for (const key of wanted) {
+        gamepadPressed.add(key);
+      }
+    }
+
+    window.addEventListener("gamepadconnected", event => {
+      statusText.textContent =
+        "Manette connectée : " + event.gamepad.id;
+    });
+
+    window.addEventListener("gamepaddisconnected", () => {
+      statusText.textContent = "Manette déconnectée.";
+    });
+
+    // ---------------------------------
+    // PLEIN ÉCRAN
+    // ---------------------------------
+
+    document.getElementById("fullscreen").addEventListener(
+      "click",
+      async () => {
+        const container =
+          document.getElementById("game-container");
+
+        try {
+          if (!document.fullscreenElement) {
+            await container.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (error) {
+          console.error(error);
+          statusText.textContent =
+            "Impossible d'activer le plein écran.";
+        }
+      }
+    );
+
+    // ---------------------------------
+    // REDÉMARRAGE
+    // ---------------------------------
 
     document.getElementById("restart").addEventListener("click", () => {
       if (romLoaded) {
@@ -360,42 +665,40 @@
       }
     });
 
-    document.addEventListener("keydown", event => {
-      const keyboard = {
-        ArrowUp: "up",
-        ArrowDown: "down",
-        ArrowLeft: "left",
-        ArrowRight: "right",
-        z: "a",
-        x: "b",
-        Enter: "start",
-        Shift: "select"
-      };
+    // ---------------------------------
+    // BOUCLE DE JEU
+    // ---------------------------------
 
-      const key = keyboard[event.key];
-      if (key && keys[key] !== undefined && romLoaded) {
-        event.preventDefault();
-        nes.buttonDown(1, keys[key]);
+    function gameLoop(timestamp) {
+      requestAnimationFrame(gameLoop);
+
+      if (!romLoaded) return;
+
+      updateGamepads();
+
+      if (timestamp - lastFrame >= 1000 / 60) {
+        nes.frame();
+        lastFrame = timestamp;
+      }
+
+      // Sauvegarde automatique toutes les 15 secondes
+      if (Date.now() - lastAutoSave >= AUTO_SAVE_INTERVAL) {
+        saveState("auto");
+        lastAutoSave = Date.now();
+      }
+    }
+
+    let lastFrame = 0;
+
+    requestAnimationFrame(gameLoop);
+
+    // Sauvegarder en quittant la page
+    window.addEventListener("pagehide", () => {
+      if (romLoaded) {
+        saveState("auto");
       }
     });
 
-    document.addEventListener("keyup", event => {
-      const keyboard = {
-        ArrowUp: "up",
-        ArrowDown: "down",
-        ArrowLeft: "left",
-        ArrowRight: "right",
-        z: "a",
-        x: "b",
-        Enter: "start",
-        Shift: "select"
-      };
-
-      const key = keyboard[event.key];
-      if (key && keys[key] !== undefined && romLoaded) {
-        nes.buttonUp(1, keys[key]);
-      }
-    });
   </script>
 
 </body>
