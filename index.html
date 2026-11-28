@@ -503,7 +503,7 @@
 
         createEmulator();
         browser.loadROM(data);
-
+        browser.nes.setFramerate(30);
         currentROM = data;
         resetButton.disabled = false;
 
