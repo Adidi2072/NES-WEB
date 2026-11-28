@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>NES Web</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/jsnes@2.1.0/dist/jsnes.min.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="NES Web accueil"><span class="brand-icon">N</span><span>NES <b>WEB</b></span></a>
+      <span class="version">V0.1 · BROWSER EDITION</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">RETRO GAMING, DIRECTEMENT DANS TON NAVIGATEUR</p>
+      <h1>La NES, <span>sans console.</span></h1>
+      <p class="subtitle">Charge un jeu au format .nes et lance ta partie.</p>
+    </section>
+
+    <section class="player-card" aria-label="Lecteur NES">
+      <div class="player-head"><div><span class="live-dot"></span><span id="status">EN ATTENTE</span></div><span class="chip">PLAYER 1</span></div>
+      <div class="screen-wrap">
+        <div id="nes-screen" class="screen"><div class="screen-placeholder"><div class="pixel-logo">NES</div><strong>PRÊT À JOUER ?</strong><span>Charge une ROM pour commencer</span></div></div>
+      </div>
+      <div class="player-controls">
+        <label class="load-button" for="rom-file">＋ Charger une ROM</label>
+        <input id="rom-file" type="file" accept=".nes,application/octet-stream" hidden>
+        <button id="reset-button" class="secondary-button" type="button" disabled>↻ Redémarrer</button>
+      </div>
+      <p id="message" class="message" role="status">Aucun jeu chargé. Sélectionne un fichier .nes.</p>
+    </section>
+
+    <section class="info-grid">
+      <article class="info-card"><span class="info-icon">⌨</span><div><h2>Commandes clavier</h2><p>Flèches : déplacement<br>X : A · Z : B<br>Entrée : Start · Ctrl droit : Select</p></div></article>
+      <article class="info-card"><span class="info-icon">ⓘ</span><div><h2>À savoir</h2><p>Le moteur JSNES est chargé depuis Internet. Les fichiers ROM restent sur ton appareil.</p></div></article>
+    </section>
+    <footer>NES WEB <span>·</span> Projet indépendant, non affilié à Nintendo.</footer>
+  </main>
+</body>
+</html>
