@@ -3,592 +3,399 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#111318">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NES Web</title>
 
-  <!-- Moteur NES 3.0 -->
   <script src="https://unpkg.com/jsnes@3.0.0/dist/jsnes.min.js"></script>
 
   <style>
-    :root {
-      --orange: #ff8a24;
-      --background: #111318;
-      --panel: #1b1e27;
-      --border: #303440;
-      --text: #f5f5f7;
-      --muted: #a3a6b3;
-    }
-
     * {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      background: var(--background);
-      color: var(--text);
+      background: #151515;
+      color: white;
       font-family: Arial, sans-serif;
-    }
-
-    button, label {
-      font: inherit;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .app {
-      width: min(920px, 94%);
-      margin: auto;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .logo {
-      font-size: 23px;
-      font-weight: 900;
-      letter-spacing: 2px;
-    }
-
-    .logo span {
-      color: var(--orange);
-    }
-
-    .version {
-      font-size: 10px;
-      color: var(--muted);
-      letter-spacing: 2px;
-    }
-
-    .intro {
       text-align: center;
-      padding: 45px 0 30px;
-    }
-
-    .intro p {
-      color: var(--orange);
-      font-size: 11px;
-      font-weight: bold;
-      letter-spacing: 2px;
     }
 
     h1 {
-      font-size: clamp(34px, 7vw, 55px);
-      margin: 15px 0;
+      color: #ff9d00;
+      margin: 18px 0;
     }
 
-    h1 span {
-      color: var(--orange);
-    }
-
-    .subtitle {
-      color: var(--muted);
-    }
-
-    .player {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-    }
-
-    .player-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 15px;
-      font-size: 11px;
-      font-weight: bold;
-      letter-spacing: 2px;
-    }
-
-    #status {
-      color: var(--muted);
-    }
-
-    .screen-wrapper {
+    #game-container {
       width: 100%;
-      background: #050505;
-      border: 8px solid #090a0d;
+      max-width: 850px;
+      margin: auto;
+      padding: 12px;
+      background: #222;
       border-radius: 12px;
-      overflow: hidden;
     }
 
     #nes-screen {
       width: 100%;
+      background: black;
       aspect-ratio: 256 / 240;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
-      background: #000;
     }
 
     #nes-screen canvas {
-      display: block;
       width: 100%;
       height: 100%;
       image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    .placeholder {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      color: var(--muted);
-    }
-
-    .placeholder strong {
-      color: var(--orange);
-      font-size: 40px;
+      object-fit: fill;
     }
 
     .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .controls button,
-    .load-button {
-      flex: 1;
-      min-height: 48px;
-      border: 0;
-      border-radius: 10px;
-      padding: 10px;
-      font-weight: bold;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .load-button {
-      background: var(--orange);
-      color: #20140a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .secondary {
-      background: #292d38;
-      color: white;
-      border: 1px solid var(--border) !important;
-    }
-
-    button:disabled {
-      opacity: .4;
-    }
-
-    #message {
-      color: var(--muted);
-      font-size: 12px;
       margin-top: 15px;
-      min-height: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
     }
 
-    /* COMMANDES TACTILES */
+    button, .file-label {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      background: #ff9d00;
+      color: black;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
 
     .mobile-controls {
-      margin-top: 18px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 15px;
+      margin: 25px auto 10px;
+      max-width: 500px;
+      gap: 20px;
+      touch-action: none;
       user-select: none;
     }
 
     .dpad {
-      position: relative;
-      width: 145px;
-      height: 145px;
+      display: grid;
+      grid-template-columns: repeat(3, 55px);
+      grid-template-rows: repeat(3, 55px);
+      gap: 4px;
     }
 
-    .pad {
-      position: absolute;
-      width: 47px;
-      height: 47px;
-      background: #303541;
-      border: 1px solid #505564;
+    .key {
+      background: #444;
       color: white;
-      font-size: 20px;
-      border-radius: 7px;
-      touch-action: none;
-    }
-
-    .up { top: 0; left: 49px; }
-    .down { bottom: 0; left: 49px; }
-    .left { left: 0; top: 49px; }
-    .right { right: 0; top: 49px; }
-
-    .center {
-      position: absolute;
-      left: 49px;
-      top: 49px;
-      width: 47px;
-      height: 47px;
-      background: #242833;
-    }
-
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 15px;
-    }
-
-    .action {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      border: 0;
-      background: linear-gradient(145deg, #ffab4c, #e66c13);
-      color: #241306;
-      font-size: 23px;
-      font-weight: 900;
-      box-shadow: 0 5px #843b0c;
-      touch-action: none;
-    }
-
-    .action:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px #843b0c;
-    }
-
-    .system {
-      grid-column: 1 / -1;
+      border-radius: 12px;
       display: flex;
       justify-content: center;
-      gap: 15px;
-    }
-
-    .system button {
-      background: #303541;
-      color: white;
-      border: 1px solid #505564;
-      border-radius: 20px;
-      padding: 9px 20px;
-      font-size: 11px;
+      align-items: center;
+      font-size: 23px;
       font-weight: bold;
       touch-action: none;
     }
 
-    .hint {
-      grid-column: 1 / -1;
-      text-align: center;
-      font-size: 11px;
-      color: var(--muted);
+    .key:active {
+      background: #ff9d00;
+      color: black;
     }
 
-    .info {
-      margin-top: 18px;
-      padding: 18px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      color: var(--muted);
+    .up { grid-column: 2; grid-row: 1; }
+    .left { grid-column: 1; grid-row: 2; }
+    .right { grid-column: 3; grid-row: 2; }
+    .down { grid-column: 2; grid-row: 3; }
+
+    .ab-buttons {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .ab-buttons .key {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: #c62828;
+    }
+
+    .ab-buttons .key:last-child {
+      background: #1565c0;
+    }
+
+    .system-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .system-buttons .key {
       font-size: 13px;
-      line-height: 1.8;
+      width: 75px;
+      height: 35px;
+      border-radius: 20px;
+      background: #666;
     }
 
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 11px;
-      padding: 30px 0;
+    #status {
+      color: #aaa;
+      margin: 12px;
+      font-size: 14px;
     }
 
-    @media (max-width: 380px) {
-      .dpad {
-        transform: scale(.85);
-        transform-origin: left center;
+    #game-container:fullscreen {
+      max-width: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #111;
+    }
+
+    #game-container:fullscreen #nes-screen {
+      width: min(100%, 100vh * 1.0667);
+      max-height: 65vh;
+      margin: auto;
+    }
+
+    #game-container:fullscreen .mobile-controls {
+      margin: 15px auto;
+    }
+
+    @media (max-width: 450px) {
+      .mobile-controls {
+        gap: 8px;
       }
 
-      .action {
-        width: 49px;
-        height: 49px;
+      .dpad {
+        grid-template-columns: repeat(3, 45px);
+        grid-template-rows: repeat(3, 45px);
+      }
+
+      .ab-buttons .key {
+        width: 55px;
+        height: 55px;
       }
     }
   </style>
 </head>
 
 <body>
-  <main class="app">
 
-    <header>
-      <div class="logo">🟧 NES <span>WEB</span></div>
-      <div class="version">V0.3 · PPU UPDATE</div>
-    </header>
+  <h1>🎮 NES Web</h1>
 
-    <section class="intro">
-      <p>RETRO GAMING, DIRECTEMENT DANS TON NAVIGATEUR</p>
-      <h1>La NES, <span>sans console.</span></h1>
-      <div class="subtitle">
-        Charge un jeu au format .nes et lance ta partie.
-      </div>
-    </section>
+  <div id="game-container">
 
-    <section class="player">
+    <div id="nes-screen"></div>
 
-      <div class="player-header">
-        <span id="status">● EN ATTENTE</span>
-        <span>PLAYER 1</span>
-      </div>
+    <div class="controls">
+      <label class="file-label" for="rom-file">📂 Charger une ROM</label>
+      <input type="file" id="rom-file" accept=".nes">
 
-      <div class="screen-wrapper">
-        <div id="nes-screen">
-          <div class="placeholder">
-            <strong>NES</strong>
-            <b>PRÊT À JOUER ?</b>
-            <span>Charge une ROM pour commencer</span>
-          </div>
-        </div>
-      </div>
+      <button id="fullscreen">⛶ Plein écran</button>
+      <button id="restart">↻ Redémarrer</button>
+    </div>
 
-      <div class="controls">
-        <label class="load-button" for="rom">
-          + Charger une ROM
-        </label>
+    <p id="status">Charge une ROM NES pour commencer.</p>
 
-        <input id="rom" type="file" accept=".nes" hidden>
-
-        <button id="reset" class="secondary" disabled>
-          ↻ Redémarrer
-        </button>
-
-        <button id="fullscreen" class="secondary">
-          ⛶ Plein écran
-        </button>
-      </div>
-
-      <div id="message">
-        Aucun jeu chargé.
-      </div>
-    </section>
-
-    <section class="mobile-controls">
+    <div class="mobile-controls">
 
       <div class="dpad">
-        <button class="pad up" data-key="UP">▲</button>
-        <button class="pad down" data-key="DOWN">▼</button>
-        <button class="pad left" data-key="LEFT">◀</button>
-        <button class="pad right" data-key="RIGHT">▶</button>
-        <div class="center"></div>
+        <div class="key up" data-key="up">▲</div>
+        <div class="key left" data-key="left">◀</div>
+        <div class="key right" data-key="right">▶</div>
+        <div class="key down" data-key="down">▼</div>
       </div>
 
-      <div class="actions">
-        <button class="action" data-key="B">B</button>
-        <button class="action" data-key="A">A</button>
+      <div class="ab-buttons">
+        <div class="key" data-key="b">B</div>
+        <div class="key" data-key="a">A</div>
       </div>
 
-      <div class="system">
-        <button data-key="SELECT">SELECT</button>
-        <button data-key="START">START</button>
-      </div>
+    </div>
 
-      <div class="hint">
-        Maintiens les boutons pour jouer.
-      </div>
+    <div class="system-buttons">
+      <div class="key" data-key="select">SELECT</div>
+      <div class="key" data-key="start">START</div>
+    </div>
 
-    </section>
-
-    <section class="info">
-      <b>Commandes clavier</b><br>
-      Flèches : déplacement<br>
-      X : A · Z : B<br>
-      Entrée : Start<br>
-      Ctrl droit : Select<br><br>
-
-      <b>À propos</b><br>
-      Les ROM sont chargées localement.
-      JSNES est téléchargé depuis Internet.
-    </section>
-
-    <footer>
-      NES WEB · Projet indépendant
-    </footer>
-
-  </main>
+  </div>
 
   <script>
     const screen = document.getElementById("nes-screen");
-    const status = document.getElementById("status");
-    const message = document.getElementById("message");
-    const resetButton = document.getElementById("reset");
+    const statusText = document.getElementById("status");
 
-    let browser = null;
-    let currentROM = null;
+    const nes = new jsnes.NES({
+      onFrame(frameBuffer) {
+        const image = context.createImageData(256, 240);
 
-    const BUTTONS = {
-      A: jsnes.Controller.BUTTON_A,
-      B: jsnes.Controller.BUTTON_B,
-      UP: jsnes.Controller.BUTTON_UP,
-      DOWN: jsnes.Controller.BUTTON_DOWN,
-      LEFT: jsnes.Controller.BUTTON_LEFT,
-      RIGHT: jsnes.Controller.BUTTON_RIGHT,
-      START: jsnes.Controller.BUTTON_START,
-      SELECT: jsnes.Controller.BUTTON_SELECT
-    };
+        for (let i = 0; i < frameBuffer.length; i++) {
+          const pixel = frameBuffer[i];
 
-    function setMessage(text) {
-      message.textContent = text;
-    }
-
-    function createEmulator() {
-      if (!window.jsnes || !window.jsnes.Browser) {
-        throw new Error("Impossible de charger JSNES. Vérifie Internet.");
-      }
-
-      if (browser) {
-        browser.destroy();
-        browser = null;
-      }
-
-      screen.innerHTML = "";
-
-      browser = new jsnes.Browser({
-        container: screen,
-        onError: function(error) {
-          console.error(error);
-          setMessage("Erreur du moteur NES.");
-        }
-      });
-    }
-
-    function toBinaryString(bytes) {
-      let result = "";
-      const chunkSize = 8192;
-
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        result += String.fromCharCode(
-          ...bytes.subarray(i, i + chunkSize)
-        );
-      }
-
-      return result;
-    }
-
-    async function loadROM(file) {
-      if (!file || !file.name.toLowerCase().endsWith(".nes")) {
-        setMessage("Sélectionne un fichier .nes valide.");
-        return;
-      }
-
-      try {
-        setMessage("Chargement de la ROM...");
-
-        const bytes = new Uint8Array(await file.arrayBuffer());
-
-        if (
-          bytes.length < 16 ||
-          bytes[0] !== 0x4E ||
-          bytes[1] !== 0x45 ||
-          bytes[2] !== 0x53 ||
-          bytes[3] !== 0x1A
-        ) {
-          throw new Error("Ce fichier n'est pas une ROM NES valide.");
+          image.data[i * 4] = pixel & 0xFF;
+          image.data[i * 4 + 1] = (pixel >> 8) & 0xFF;
+          image.data[i * 4 + 2] = (pixel >> 16) & 0xFF;
+          image.data[i * 4 + 3] = 255;
         }
 
-        const data = toBinaryString(bytes);
+        context.putImageData(image, 0, 0);
+      },
 
-        createEmulator();
-        browser.loadROM(data);
-        browser.nes.setFramerate(30);
-        currentROM = data;
-        resetButton.disabled = false;
-
-        status.textContent = "● EN COURS";
-        status.style.color = "#57d68d";
-
-        setMessage("Jeu chargé ! Bonne partie !");
-
-      } catch(error) {
-        console.error(error);
-        status.textContent = "● ERREUR";
-        status.style.color = "#ff5555";
-        setMessage(error.message);
-      }
-    }
-
-    document.getElementById("rom").addEventListener(
-      "change",
-      function(event) {
-        loadROM(event.target.files[0]);
-        event.target.value = "";
-      }
-    );
-
-    resetButton.addEventListener("click", function() {
-      if (!currentROM) return;
-
-      try {
-        createEmulator();
-        browser.loadROM(currentROM);
-        setMessage("Jeu redémarré !");
-      } catch(error) {
-        setMessage(error.message);
+      onStatusUpdate(message) {
+        statusText.textContent = message;
       }
     });
 
-    document.getElementById("fullscreen").addEventListener(
-      "click",
-      async function() {
-        try {
-          if (!document.fullscreenElement) {
-            await screen.requestFullscreen();
-          } else {
-            await document.exitFullscreen();
-          }
-        } catch(error) {
-          setMessage("Plein écran indisponible.");
-        }
-      }
-    );
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 240;
 
-    // COMMANDES TACTILES
+    const context = canvas.getContext("2d");
+    screen.appendChild(canvas);
+
+    let romLoaded = false;
+    let animationId = null;
+    let lastFrame = 0;
+
+    function gameLoop(timestamp) {
+      animationId = requestAnimationFrame(gameLoop);
+
+      if (!romLoaded) return;
+
+      if (timestamp - lastFrame >= 1000 / 30) {
+        nes.frame();
+        lastFrame = timestamp;
+      }
+    }
+
+    animationId = requestAnimationFrame(gameLoop);
+
+    document.getElementById("rom-file").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        statusText.textContent = "Chargement de la ROM...";
+
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+
+        let romData = "";
+        for (let i = 0; i < bytes.length; i++) {
+          romData += String.fromCharCode(bytes[i]);
+        }
+
+        nes.loadROM(romData);
+        romLoaded = true;
+        lastFrame = 0;
+
+        statusText.textContent = "ROM chargée : " + file.name;
+      } catch (error) {
+        statusText.textContent = "Erreur : ROM invalide ou incompatible.";
+        console.error(error);
+      }
+    });
+
+    const keys = {
+      up: jsnes.Controller.BUTTON_UP,
+      down: jsnes.Controller.BUTTON_DOWN,
+      left: jsnes.Controller.BUTTON_LEFT,
+      right: jsnes.Controller.BUTTON_RIGHT,
+      a: jsnes.Controller.BUTTON_A,
+      b: jsnes.Controller.BUTTON_B,
+      start: jsnes.Controller.BUTTON_START,
+      select: jsnes.Controller.BUTTON_SELECT
+    };
 
     document.querySelectorAll("[data-key]").forEach(button => {
       const key = button.dataset.key;
-      const code = BUTTONS[key];
+      const buttonCode = keys[key];
 
       function press(event) {
         event.preventDefault();
-
-        if (!browser || !browser.nes) return;
-
-        if (button.dataset.pressed === "true") return;
-        button.dataset.pressed = "true";
-
-        browser.nes.buttonDown(1, code);
+        if (buttonCode !== undefined && romLoaded) {
+          nes.buttonDown(1, buttonCode);
+        }
       }
 
       function release(event) {
         event.preventDefault();
-
-        button.dataset.pressed = "false";
-
-        if (!browser || !browser.nes) return;
-
-        browser.nes.buttonUp(1, code);
+        if (buttonCode !== undefined && romLoaded) {
+          nes.buttonUp(1, buttonCode);
+        }
       }
 
       button.addEventListener("pointerdown", press);
       button.addEventListener("pointerup", release);
+      button.addEventListener("pointerleave", release);
       button.addEventListener("pointercancel", release);
-      button.addEventListener("lostpointercapture", release);
-      button.addEventListener("contextmenu", e => e.preventDefault());
     });
 
+    document.getElementById("fullscreen").addEventListener("click", async () => {
+      const container = document.getElementById("game-container");
+
+      if (!document.fullscreenElement) {
+        await container.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    });
+
+    document.getElementById("restart").addEventListener("click", () => {
+      if (romLoaded) {
+        nes.reset();
+        statusText.textContent = "Partie redémarrée !";
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      const keyboard = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        z: "a",
+        x: "b",
+        Enter: "start",
+        Shift: "select"
+      };
+
+      const key = keyboard[event.key];
+      if (key && keys[key] !== undefined && romLoaded) {
+        event.preventDefault();
+        nes.buttonDown(1, keys[key]);
+      }
+    });
+
+    document.addEventListener("keyup", event => {
+      const keyboard = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        z: "a",
+        x: "b",
+        Enter: "start",
+        Shift: "select"
+      };
+
+      const key = keyboard[event.key];
+      if (key && keys[key] !== undefined && romLoaded) {
+        nes.buttonUp(1, keys[key]);
+      }
+    });
   </script>
 
 </body>
