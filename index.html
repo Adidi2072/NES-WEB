@@ -274,7 +274,7 @@
 
       if (!romLoaded) return;
 
-      if (timestamp - lastFrame >= 1000 / 30) {
+      if (timestamp - lastFrame >= 1000 / 50) {
         nes.frame();
         lastFrame = timestamp;
       }
